@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales & Revenue Analysis Dashboard | Made by Nilesh R</title>
+  <meta name="description" content="Interactive Sales & Revenue Analysis Dashboard. Track KPIs, revenue trends, profit margins, top products, multi-dimensional slicers, Excel/CSV imports, and AI insights.">
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- PapaParse CDN for CSV Import -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  
+  <!-- SheetJS XLSX CDN for Excel Import/Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Top Navigation Navbar -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="brand-text">
+          <h1>Sales & Revenue Analysis</h1>
+          <p class="brand-author"><i class="fas fa-code"></i> Designed & Developed by <strong>Nilesh R</strong></p>
+        </div>
+      </div>
+      
+      <div class="nav-actions" id="navActions">
+        <select id="currencySelect" class="form-control" style="width: auto; font-weight: 700;">
+          <option value="INR">₹ INR</option>
+          <option value="USD">$ USD</option>
+          <option value="EUR">€ EUR</option>
+          <option value="GBP">£ GBP</option>
+          <option value="JPY">¥ JPY</option>
+        </select>
+
+        <button id="importModalBtn" class="btn btn-secondary">
+          <i class="fas fa-file-import"></i> Import File
+        </button>
+
+        <button id="dbSimulatorBtn" class="btn btn-secondary">
+          <i class="fas fa-database"></i> Connect DB
+        </button>
+
+        <button id="sampleDataBtn" class="btn btn-secondary">
+          <i class="fas fa-rotate"></i> Generate Data
+        </button>
+
+        <div class="export-dropdown" style="display: flex; gap: 0.4rem;">
+          <button id="exportCsvBtn" class="btn btn-secondary" title="Export CSV">
+            <i class="fas fa-file-csv"></i> CSV
+          </button>
+          <button id="exportExcelBtn" class="btn btn-secondary" title="Export Excel">
+            <i class="fas fa-file-excel"></i> Excel
+          </button>
+          <button id="exportPdfBtn" class="btn btn-primary" title="Print PDF Summary">
+            <i class="fas fa-file-pdf"></i> Report PDF
+          </button>
+        </div>
+
+        <button id="themeToggleBtn" class="btn-icon" title="Toggle Light/Dark Theme">
+          <i class="fas fa-moon"></i>
+        </button>
+      </div>
+
+      <div class="navbar-mobile-toggle">
+        <button id="mobileNavToggle" class="btn-icon" aria-label="Toggle Navigation Menu">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Drawer Overlay Backdrop -->
+    <div id="navBackdrop" class="nav-backdrop"></div>
+
+    <!-- Main Dashboard Container -->
+    <main class="dashboard-main">
+
+      <!-- Interactive Filter Panel / Slicers -->
+      <section class="filter-panel">
+        <div class="filter-header">
+          <div class="filter-title">
+            <i class="fas fa-sliders"></i>
+            <span>Interactive Data Slicers & Filters</span>
+            <button id="toggleFiltersBtn" class="btn-filter-toggle" title="Toggle Filters">
+              <i class="fas fa-chevron-up"></i>
+            </button>
+          </div>
+
+          <div class="date-presets">
+            <button class="preset-pill active" data-preset="ALL">All Time</button>
+            <button class="preset-pill" data-preset="30D">Last 30 Days</button>
+            <button class="preset-pill" data-preset="90D">Last 90 Days</button>
+            <button class="preset-pill" data-preset="YTD">YTD 2026</button>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="form-group">
+            <label for="startDateInput">Start Date</label>
+            <input type="date" id="startDateInput" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="endDateInput">End Date</label>
+            <input type="date" id="endDateInput" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="regionSelect">Region</label>
+            <select id="regionSelect" class="form-control">
+              <option value="ALL">All Regions</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="categorySelect">Product Category</label>
+            <select id="categorySelect" class="form-control">
+              <option value="ALL">All Categories</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="channelSelect">Sales Channel</label>
+            <select id="channelSelect" class="form-control">
+              <option value="ALL">All Sales Channels</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="segmentSelect">Customer Segment</label>
+            <select id="segmentSelect" class="form-control">
+              <option value="ALL">All Customer Segments</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="statusSelect">Order Status</label>
+            <select id="statusSelect" class="form-control">
+              <option value="ALL">All Statuses</option>
+              <option value="Completed">Completed</option>
+              <option value="Pending">Pending</option>
+              <option value="Processing">Processing</option>
+              <option value="Refunded">Refunded</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="justify-content: flex-end;">
+            <label>&nbsp;</label>
+            <button id="resetFiltersBtn" class="btn btn-secondary">
+              <i class="fas fa-rotate-left"></i> Reset Slicers
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Overview Metric Cards -->
+      <section class="kpi-grid">
+        
+        <!-- Total Net Revenue -->
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Total Net Revenue</span>
+            <div class="kpi-icon">
+              <i class="fas fa-dollar-sign"></i>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <span id="kpiTotalRevenue" class="kpi-value">$0.00</span>
+            <span id="kpiRevenueGrowth" class="kpi-trend positive">+0.0%</span>
+          </div>
+          <div class="kpi-bottom">
+            <span>vs Previous Period</span>
+            <i class="fas fa-arrow-up-right-dots"></i>
+          </div>
+        </div>
+
+        <!-- Total Net Profit & Margin -->
+        <div class="kpi-card success-border">
+          <div class="kpi-top">
+            <span class="kpi-label">Net Profit & Margin</span>
+            <div class="kpi-icon" style="color: var(--success);">
+              <i class="fas fa-coins"></i>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <span id="kpiNetProfit" class="kpi-value">$0.00</span>
+            <span id="kpiProfitMargin" class="kpi-trend positive">0.0% Margin</span>
+          </div>
+          <div class="kpi-bottom">
+            <span>Healthy Gross Margin</span>
+            <i class="fas fa-shield-halved"></i>
+          </div>
+        </div>
+
+        <!-- Total Orders & Unit Volume -->
+        <div class="kpi-card info-border">
+          <div class="kpi-top">
+            <span class="kpi-label">Total Orders & Volume</span>
+            <div class="kpi-icon" style="color: var(--info);">
+              <i class="fas fa-box-archive"></i>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <span id="kpiTotalOrders" class="kpi-value">0</span>
+            <span id="kpiTotalUnits" class="kpi-trend neutral">0 Units</span>
+          </div>
+          <div class="kpi-bottom">
+            <span>Fulfilled Transactions</span>
+            <i class="fas fa-truck-fast"></i>
+          </div>
+        </div>
+
+        <!-- Average Order Value (AOV) & CAC -->
+        <div class="kpi-card warning-border">
+          <div class="kpi-top">
+            <span class="kpi-label">Avg Order Value (AOV)</span>
+            <div class="kpi-icon" style="color: var(--warning);">
+              <i class="fas fa-receipt"></i>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <span id="kpiAov" class="kpi-value">$0.00</span>
+            <span id="kpiCac" class="kpi-trend positive">CAC: $0</span>
+          </div>
+          <div class="kpi-bottom">
+            <span>Unit Economics Ratio</span>
+            <i class="fas fa-scale-balanced"></i>
+          </div>
+        </div>
+
+        <!-- Revenue Goal Progress -->
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Revenue Target Goal</span>
+            <div class="kpi-icon" style="color: var(--accent-purple);">
+              <i class="fas fa-bullseye"></i>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <span id="kpiTargetProgressText" class="kpi-value">0%</span>
+            <span class="kpi-trend positive">On Track</span>
+          </div>
+          <div class="kpi-progress-bar">
+            <div id="kpiTargetProgressBar" class="kpi-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Automated AI Business Insights Panel -->
+      <section class="ai-insights-card">
+        <div class="ai-header">
+          <div class="ai-title">
+            <i class="fas fa-brain" style="color: var(--accent-cyan); font-size: 1.1rem;"></i>
+            <span>Executive AI Insights & Actionable Takeaways</span>
+          </div>
+          <span class="ai-badge"><i class="fas fa-bolt"></i> Live Analysis</span>
+        </div>
+
+        <div id="aiInsightsContainer" class="ai-insights-grid">
+          <!-- Dynamically Injected AI Insights -->
+        </div>
+      </section>
+
+      <!-- Interactive Data Charts Grid -->
+      <section class="charts-grid-main">
+
+        <!-- Revenue & Profit Monthly Trend (Line / Area Chart) -->
+        <div class="chart-card col-span-8">
+          <div class="chart-header">
+            <div class="chart-title-area">
+              <h3>Revenue & Profit Growth Trend</h3>
+              <p>Monthly gross sales vs net profit curves over time</p>
+            </div>
+            <div class="chart-actions">
+              <span class="badge" style="background: var(--primary-glow); color: var(--primary-light);">Line/Area</span>
+            </div>
+          </div>
+          <div class="chart-body">
+            <canvas id="revenueTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Top 10 Performing Products (Horizontal Bar Chart) -->
+        <div class="chart-card col-span-4">
+          <div class="chart-header">
+            <div class="chart-title-area">
+              <h3>Top 10 Products by Revenue</h3>
+              <p>Best selling items sorted by total dollar sales</p>
+            </div>
+            <div class="chart-actions">
+              <span class="badge" style="background: var(--primary-glow); color: var(--primary-light);">Ranked Bar</span>
+            </div>
+          </div>
+          <div class="chart-body">
+            <canvas id="topProductsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Revenue Share by Category (Donut Chart) -->
+        <div class="chart-card col-span-4">
+          <div class="chart-header">
+            <div class="chart-title-area">
+              <h3>Revenue by Category</h3>
+              <p>Percentage contribution of product categories</p>
+            </div>
+          </div>
+          <div class="chart-body short">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Regional Sales Breakdown (Bar Chart) -->
+        <div class="chart-card col-span-4">
+          <div class="chart-header">
+            <div class="chart-title-area">
+              <h3>Regional Sales & Profit</h3>
+              <p>Geographic performance comparison across territories</p>
+            </div>
+          </div>
+          <div class="chart-body short">
+            <canvas id="regionChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Sales Channel Distribution (Polar Area Chart) -->
+        <div class="chart-card col-span-4">
+          <div class="chart-header">
+            <div class="chart-title-area">
+              <h3>Sales Channel Distribution</h3>
+              <p>Direct vs Online vs Retail partner volume</p>
+            </div>
+          </div>
+          <div class="chart-body short">
+            <canvas id="channelChart"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Data Table Section -->
+      <section class="table-card">
+        <div class="table-toolbar">
+          <div class="chart-title-area">
+            <h3>Detailed Transactions Data Grid</h3>
+            <p>Search, filter, sort, and inspect order level transactions</p>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <div class="table-search">
+              <i class="fas fa-magnifying-glass"></i>
+              <input type="text" id="tableSearchInput" class="form-control" placeholder="Search orders, clients, products...">
+            </div>
+
+            <select id="pageSizeSelect" class="form-control" style="width: auto;">
+              <option value="10">10 per page</option>
+              <option value="25">25 per page</option>
+              <option value="50">50 per page</option>
+              <option value="100">100 per page</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-sort="orderId">Order ID <i class="fas fa-sort"></i></th>
+                <th data-sort="date">Date <i class="fas fa-sort"></i></th>
+                <th data-sort="customerName">Customer Name <i class="fas fa-sort"></i></th>
+                <th data-sort="region">Region <i class="fas fa-sort"></i></th>
+                <th data-sort="category">Category <i class="fas fa-sort"></i></th>
+                <th data-sort="productName">Product Name <i class="fas fa-sort"></i></th>
+                <th data-sort="quantity">Qty <i class="fas fa-sort"></i></th>
+                <th data-sort="netRevenue">Net Revenue <i class="fas fa-sort"></i></th>
+                <th data-sort="status">Status <i class="fas fa-sort"></i></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <!-- Dynamically rendered rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span id="paginationInfo">Showing 1 - 10 of 0 orders</span>
+
+          <div class="pagination-controls">
+            <button id="prevPageBtn" class="btn btn-secondary" disabled>
+              <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <button id="nextPageBtn" class="btn btn-secondary">
+              Next <i class="fas fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-content">
+        <p><i class="fas fa-chart-line" style="color: var(--primary-light);"></i> <strong>Sales & Revenue Analysis Dashboard</strong> &copy; 2026</p>
+        <p class="footer-author"><i class="fas fa-laptop-code" style="color: var(--accent-cyan);"></i> Designed & Developed by <span class="author-highlight">Nilesh R</span></p>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- File Upload Modal -->
+  <div id="fileModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fas fa-file-arrow-up" style="color: var(--primary-light);"></i> Import Sales Dataset</h3>
+        <button id="closeFileModal" class="btn-icon"><i class="fas fa-times"></i></button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-secondary);">Upload your custom CSV or Excel file (.xlsx, .xls) to populate the dashboard. The system automatically detects and maps column headers.</p>
+      
+      <div id="dropzone" class="dropzone">
+        <i class="fas fa-cloud-arrow-up"></i>
+        <p style="font-weight: 700; color: var(--text-primary);">Drag and drop your file here, or click to browse</p>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">Supports .csv, .xlsx, .xls files up to 25MB</span>
+        <input type="file" id="fileInput" accept=".csv, .xlsx, .xls" style="display: none;">
+      </div>
+    </div>
+  </div>
+
+  <!-- Database Simulator Modal -->
+  <div id="dbModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fas fa-database" style="color: var(--accent-purple);"></i> Database Connector Simulator</h3>
+        <button id="closeDbModal" class="btn-icon"><i class="fas fa-times"></i></button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-secondary);">Simulate querying a PostgreSQL or MySQL sales database schema.</p>
+
+      <div class="form-group">
+        <label>Select Target Database</label>
+        <select class="form-control">
+          <option>PostgreSQL Enterprise Sales DB (Production)</option>
+          <option>MySQL E-Commerce Database (Read Replica)</option>
+          <option>Snowflake Data Warehouse</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>SQL Query</label>
+        <textarea class="form-control" rows="4" style="font-family: monospace; font-size: 0.8rem;">
+SELECT order_id, date, customer_name, region, category, product_name, quantity, net_revenue, profit, status
+FROM sales_transactions
+WHERE date >= '2025-01-01'
+ORDER BY date DESC LIMIT 500;</textarea>
+      </div>
+
+      <button id="runQueryBtn" class="btn btn-primary">
+        <i class="fas fa-play"></i> Execute Query & Load Results
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- JavaScript App Files -->
+  <script src="js/sampleData.js"></script>
+  <script src="js/analyticsEngine.js"></script>
+  <script src="js/aiInsights.js"></script>
+  <script src="js/chartManager.js"></script>
+  <script src="js/dataImporter.js"></script>
+  <script src="js/exportManager.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
